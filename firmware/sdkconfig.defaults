@@ -1,0 +1,13 @@
+CONFIG_IDF_TARGET="esp32c6"
+
+# Works on the 4 MB and the 8 MB boards
+CONFIG_ESPTOOLPY_FLASHSIZE_8MB=y
+
+# No radios, ever
+CONFIG_BT_ENABLED=n
+CONFIG_IEEE802154_ENABLED=n
+
+# The USB serial port carries only our status protocol, no log text
+CONFIG_ESP_CONSOLE_NONE=y
+CONFIG_LOG_DEFAULT_LEVEL_NONE=y
+CONFIG_BOOTLOADER_LOG_LEVEL_NONE=y

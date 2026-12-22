@@ -1,0 +1,23 @@
+# Secure Boot profile: layered on sdkconfig.defaults for boards that get locked.
+# Build:  idf.py -B build-secure -D SDKCONFIG=build-secure/sdkconfig
+#           -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.secure;sdkconfig.signing.local" build
+# sdkconfig.signing.local (never committed) holds only the path to YOUR signing key:
+#   CONFIG_SECURE_BOOT_SIGNING_KEY="C:/path/outside/this/repo/secure_boot_signing_key.pem"
+# Make one with:  espsecure generate-signing-key --version 2 --scheme rsa3072 <file>.pem
+#
+# What the bootloader burns on the board's first boot (one-way, can't be undone):
+#   SECURE_BOOT_EN and your key's digest; unused key slots revoked; DIS_DIRECT_BOOT;
+#   ENABLE_SECURITY_DOWNLOAD (flashing still works, reading the chip doesn't);
+#   DIS_PAD_JTAG, DIS_USB_JTAG, SOFT_DIS_JTAG; WR_DIS_RD_DIS.
+# It never burns DIS_USB_SERIAL_JTAG, so the USB serial link the PC talks to stays.
+# No flash encryption: the firmware is public and the board holds no secrets, and leaving it off keeps
+# signed updates a plain USB flash.
+CONFIG_SECURE_BOOT=y
+CONFIG_SECURE_BOOT_V2_ENABLED=y
+CONFIG_SECURE_SIGNED_APPS_RSA_SCHEME=y
+CONFIG_SECURE_BOOT_BUILD_SIGNED_BINARIES=y
+CONFIG_SECURE_ENABLE_SECURE_ROM_DL_MODE=y
+# CONFIG_SECURE_BOOT_ALLOW_JTAG is not set
+# CONFIG_SECURE_BOOT_ENABLE_AGGRESSIVE_KEY_REVOKE is not set
+# CONFIG_SECURE_FLASH_ENC_ENABLED is not set
+# CONFIG_SECURE_BOOT_INSECURE is not set

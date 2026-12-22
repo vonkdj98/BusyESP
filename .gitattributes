@@ -1,0 +1,2 @@
+# Windows batch files need their CRLF line endings kept as they are
+*.cmd -text

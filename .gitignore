@@ -1,0 +1,31 @@
+# Build output
+firmware/build*/
+firmware/old-builds/
+firmware/managed_components/
+firmware/dependencies.lock
+firmware/sdkconfig
+firmware/sdkconfig.old
+firmware/*.log
+
+# Signing and encryption keys: NEVER commit these
+*.pem
+*.key
+*.bin.key
+keys/
+secure_boot_signing_key*
+flash_encryption_key*
+
+# Per-person settings (names, themes) stay local
+personal/
+
+# Local path to the signing key (keep the key itself outside this folder)
+firmware/*.local
+
+
+# Logs, and helpers used only for filming and bench tests
+*.log
+tools/demo/
+tools/Watch-Replug.py
+tools/Test-Hiccup.py
+tools/Hide-Ids.ps1
+__pycache__/
