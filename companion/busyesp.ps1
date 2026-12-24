@@ -15,8 +15,11 @@ Minutes are rounded up, so "NEXT 16" holds until exactly 15:00 is left.
 Easy way: double-click "Set up BusyESP.cmd" once and it starts by itself when you sign in.
 By hand: powershell -NoProfile -ExecutionPolicy Bypass -File .\busyesp.ps1
 Stop:  Ctrl+C
+
+Set up the easy way, it has no window. It shows as a small coloured dot by the clock (-Tray): same colour as the
+light, grey if something's missing. Point at it to see the status, right-click it to quit.
 #>
-param([int]$IntervalSeconds = 30)
+param([int]$IntervalSeconds = 30, [switch]$Tray)
 
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Runtime.InteropServices
@@ -109,7 +112,31 @@ function Open-Light {
 $onlyOne = New-Object System.Threading.Mutex $false, 'Local\BusyESP'
 try { $mine = $onlyOne.WaitOne(0) } catch [System.Threading.AbandonedMutexException] { $mine = $true }
 if (-not $mine) { 'BusyESP is already running.'; exit 0 }
-try { $Host.UI.RawUI.WindowTitle = 'BusyESP - keep this open (minimized is fine)' } catch { }
+try { $Host.UI.RawUI.WindowTitle = 'BusyESP' } catch { }
+
+# The dot by the clock
+$dot = $null; $icons = @{}; $script:quit = $false
+if ($Tray) {
+    Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+    foreach ($c in @{ FREE = '#00AA46'; NEXT = '#0057E7'; SOON = '#FFC800'; BUSY = '#D60000'; OFF = '#808080' }.GetEnumerator()) {
+        $bmp = New-Object System.Drawing.Bitmap 32, 32
+        $g = [System.Drawing.Graphics]::FromImage($bmp); $g.SmoothingMode = 'AntiAlias'
+        $brush = New-Object System.Drawing.SolidBrush ([System.Drawing.ColorTranslator]::FromHtml($c.Value))
+        $pen = New-Object System.Drawing.Pen ([System.Drawing.Color]::White), 3
+        $g.FillEllipse($brush, 3, 3, 25, 25); $g.DrawEllipse($pen, 3, 3, 25, 25); $g.Dispose()
+        $icons[$c.Key] = [System.Drawing.Icon]::FromHandle($bmp.GetHicon())
+    }
+    $dot = New-Object System.Windows.Forms.NotifyIcon
+    $menu = New-Object System.Windows.Forms.ContextMenuStrip
+    $menuText = $menu.Items.Add('Starting'); $menuText.Enabled = $false
+    $menu.Items.Add('Quit BusyESP').add_Click({ $script:quit = $true })
+    $dot.ContextMenuStrip = $menu
+}
+function Show-Dot([string]$icon, [string]$text) {
+    if (-not $dot) { return }
+    $dot.Icon = $icons[$icon]; $dot.Text = "BusyESP: $text"; $menuText.Text = $text; $dot.Visible = $true
+}
+Show-Dot 'OFF' 'starting'
 
 $light = $null; $outlook = $null
 $lastNote = ''
@@ -119,7 +146,7 @@ function Note([string]$text) {
 }
 
 try {
-    while ($true) {
+    while (-not $script:quit) {
         $tickStart = Get-Date
 
         if (-not $light) {
@@ -149,11 +176,25 @@ try {
             }
         }
 
-        $wait = $IntervalSeconds - ((Get-Date) - $tickStart).TotalSeconds
-        if ($wait -gt 0) { Start-Sleep -Milliseconds ([int]($wait * 1000)) }
+        if (-not $outlook) { Show-Dot 'OFF' "Outlook isn't open" }
+        elseif (-not $light) { Show-Dot 'OFF' "light isn't plugged in" }
+        elseif ($code -eq 'FREE') { Show-Dot 'FREE' 'free' }
+        elseif ($code) {
+            $kind, $min = $code -split ' '
+            if ($kind -eq 'BUSY') { Show-Dot 'BUSY' "in a meeting, $min min left" }
+            else { Show-Dot $(if ([int]$min -le 15) { 'SOON' } else { 'NEXT' }) "meeting in $min min" }
+        }
+
+        # Wait for the next check. The dot needs a look a few times a second, or its menu wouldn't open.
+        $next = $tickStart.AddSeconds($IntervalSeconds)
+        while (-not $script:quit -and (Get-Date) -lt $next) {
+            if ($dot) { [System.Windows.Forms.Application]::DoEvents() }
+            Start-Sleep -Milliseconds 200
+        }
     }
 }
 finally {
+    if ($dot) { $dot.Visible = $false; $dot.Dispose() }
     if ($light) { try { $light.Close() } catch { } }
     $onlyOne.ReleaseMutex()
 }

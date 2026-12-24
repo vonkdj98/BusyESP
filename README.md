@@ -26,7 +26,7 @@ It was built to be boring from a security point of view: **no Wi-Fi, no Bluetoot
 2. Open the `companion` folder and double-click **Set up BusyESP.cmd**. Windows may ask if you're sure, because it came from the internet.
 3. Plug in the light and open Outlook.
 
-It starts by itself every time you sign in, as a minimized window called BusyESP. You don't need admin rights. To undo everything, double-click **Remove BusyESP.cmd**.
+It starts by itself every time you sign in, with no window: just a small dot by the clock in the same color as the light (grey means the light isn't plugged in or Outlook isn't open). Point at it to see the status, right-click it to quit. You don't need admin rights. To undo everything, double-click **Remove BusyESP.cmd**.
 
 On a work PC, ask your IT or security team first.
 
